@@ -15,8 +15,9 @@ jobs:
 
       - name: Verify SmartCrypto & ChannelListParser against Python Test Vectors
         run: |
-          python3 -m pip install --user pycryptodome
-          python3 Tests/generate_vectors.py
+          python3 -m venv .venv
+          .venv/bin/pip install pycryptodome
+          .venv/bin/python Tests/generate_vectors.py
           swiftc -O -parse-as-library \
             Sources/Models.swift \
             Sources/SmartCrypto.swift \
