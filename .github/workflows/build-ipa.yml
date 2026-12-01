@@ -53,11 +53,11 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :NSLocalNetworkUsageDescription" "$APP_PATH/Info.plist"
           mkdir -p Payload
           cp -r "$APP_PATH" Payload/
-          zip -r TVKumanda-iOS-v1.0.ipa Payload
+          zip -r TVKumanda-iOS-v1.1.ipa Payload
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
           name: TVKumanda-iOS-IPA
-          path: TVKumanda-iOS-v1.0.ipa
+          path: TVKumanda-iOS-v1.1.ipa
           if-no-files-found: error

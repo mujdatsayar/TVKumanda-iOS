@@ -269,12 +269,23 @@ struct ConnectionSheetView: View {
 
                             if paired && tv.supportsPinPairing {
                                 Button {
+                                    Haptics.light()
+                                    Task { await manager.beginPinPairing(for: tv, notice: "Yeni PIN kodu TV'ye gönderildi.") }
+                                } label: {
+                                    Image(systemName: "key.fill")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.orange)
+                                        .frame(width: 32, height: 32)
+                                }
+                                .buttonStyle(.plain)
+
+                                Button {
                                     manager.forgetPairing(for: tv)
                                 } label: {
                                     Image(systemName: "trash")
                                         .font(.caption.weight(.bold))
                                         .foregroundStyle(.secondary)
-                                        .frame(width: 34, height: 34)
+                                        .frame(width: 32, height: 32)
                                 }
                                 .buttonStyle(.plain)
                             }

@@ -32,7 +32,7 @@ struct KeyboardAndAppsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Akıllı Klavye & Trackpad")
                     .font(.title2.bold())
-                Text("Aşağıdaki alana yazıp TV'deki arama kutusuna anında gönderin; alttaki trackpad ile imleci odaklayın.")
+                Text("TV Tarayıcısı ve Samsung sistem arama kutularına doğrudan yazar. (Not: 2015 model YouTube uygulaması harici klavyeyi desteklemez; YouTube için alttaki Trackpad veya telefondaki YouTube 'TV'de İzle' özelliğini kullanabilirsiniz.)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -87,11 +87,11 @@ struct KeyboardAndAppsView: View {
 
             // Browser / YouTube direct URL/Search card
             VStack(alignment: .leading, spacing: 10) {
-                Text("TV Tarayıcısında Aç / Ara")
+                Text("TV Web Tarayıcısında Aç / Google'da Ara")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
                 HStack(spacing: 10) {
-                    TextField("youtube.com veya Google'da ara...", text: $browserQuery)
+                    TextField("youtube.com veya aranacak kelime...", text: $browserQuery)
                         .textInputAutocapitalization(.never)
                         .padding(12)
                         .background(TVPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -107,12 +107,12 @@ struct KeyboardAndAppsView: View {
                             .padding(.vertical, 12)
                             .tvGlassCapsule(interactive: true, tintColor: TVPalette.accentCyan)
                     }
+                    .buttonStyle(TactilePressStyle())
                 }
             }
             .padding(14)
             .tvGlassCard(cornerRadius: 20, interactive: false)
 
-            // Embedded Trackpad so user can focus input boxes without switching tabs
             TrackpadDeck(height: 185)
                 .environmentObject(manager)
         }
@@ -138,7 +138,7 @@ struct KeyboardAndAppsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Uygulamalar & Kaynaklar")
                     .font(.title2.bold())
-                Text("Televizyonunuzdaki uygulamalara ve HDMI/TV girişlerine tek dokunuşla geçin.")
+                Text("Televizyonunuzdaki uygulamalara ve girişlere tek dokunuşla geçin.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

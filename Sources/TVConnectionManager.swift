@@ -87,7 +87,7 @@ final class TVConnectionManager: ObservableObject {
                 guard let self = self else { return }
                 if case .connected(let tv) = self.connectionState {
                     self.connectionState = .connecting("Yeniden bağlanıyor...")
-                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    try? await Task.sleep(nanoseconds: 450_000_000)
                     await self.connect(to: tv, autoTriggered: true)
                 }
             }
@@ -135,13 +135,17 @@ final class TVConnectionManager: ObservableObject {
 
     func refreshIfNeeded() {
         localIP = TVDiscoveryService.getLocalWiFiIPv4() ?? ""
-        if case .connected(let tv) = connectionState {
-            Task {
-                if let live = await TVDiscoveryService.probeTV(ip: tv.ip, timeout: 0.7) {
+        guard let target = connectionState.connectedTV ?? savedTV else { return }
+        // Only reconnect if we are not already actively connected or pairing
+        if case .needsPin = connectionState { return }
+        if case .pairing = connectionState { return }
+        Task {
+            // Give iOS Wi-Fi 350ms to wake up after returning from background
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            if let live = await TVDiscoveryService.probeTV(ip: target.ip, timeout: 1.2) {
+                savedTV = live
+                if !live.supportsPinPairing || pairedCredsMap[live.id] != nil {
                     await connect(to: live, autoTriggered: true)
-                } else {
-                    showConnectionSheet = true
-                    await startScan()
                 }
             }
         }
@@ -203,21 +207,18 @@ final class TVConnectionManager: ObservableObject {
             connectionState = .connected(tv)
             showConnectionSheet = false
             Haptics.success()
-            showToast("\(tv.displayName) bağlandı")
+            if !autoTriggered {
+                showToast("\(tv.displayName) bağlandı")
+            }
             await loadTVLiveState(ip: tv.ip)
         } catch {
-            if tv.supportsPinPairing {
-                // Saved session was invalidated (e.g. TV unplugged from power); re-pair via PIN
-                var map = pairedCredsMap
-                map.removeValue(forKey: tv.id)
-                pairedCredsMap = map
-                await beginPinPairing(for: tv, notice: "TV oturumu yenilenmeli, ekrandaki PIN kodunu girin.")
-            } else if !autoTriggered {
-                connectionState = .error(error.localizedDescription)
-                showToast("Bağlanılamadı: \(error.localizedDescription)")
+            // NEVER wipe saved PIN credentials on transient Wi-Fi/socket drops!
+            // Keep credentials intact and let user retry or manually re-pair if needed.
+            if !autoTriggered {
+                connectionState = .error("Bağlantı kurulamadı. TV açıksa tekrar deneyin.")
+                showToast("Bağlantı kurulamadı, tekrar denenebilir")
             } else {
                 connectionState = .idle
-                showConnectionSheet = true
             }
         }
     }
@@ -317,8 +318,8 @@ final class TVConnectionManager: ObservableObject {
     }
 
     func sendKey(_ key: RemoteKey) {
-        Haptics.light()
-        if key == .powerOff, !connectionState.isConnected, let last = savedTV, !last.wifiMac.isEmpty {
+        Haptics.medium()
+        if (key == .power || key == .powerOff), !connectionState.isConnected, let last = savedTV, !last.wifiMac.isEmpty {
             TVDiscoveryService.sendWakeOnLAN(mac: last.wifiMac, broadcastSafeIP: last.ip)
             showToast("TV açma sinyali gönderildi (WoL)")
             return

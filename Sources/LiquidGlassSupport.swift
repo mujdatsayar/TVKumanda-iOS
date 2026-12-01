@@ -129,10 +129,19 @@ extension View {
 }
 
 struct TactilePressStyle: ButtonStyle {
+    var highlightColor: Color = TVPalette.accentCyan
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1.0)
-            .brightness(configuration.isPressed ? 0.06 : 0.0)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(highlightColor.opacity(configuration.isPressed ? 0.28 : 0.0))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.white.opacity(configuration.isPressed ? 0.75 : 0.0), lineWidth: 2)
+            )
+            .scaleEffect(configuration.isPressed ? 0.91 : 1.0)
+            .animation(.spring(response: 0.16, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
