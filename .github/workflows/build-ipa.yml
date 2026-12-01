@@ -1,0 +1,62 @@
+name: Build & Verify TVKumanda iOS IPA
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  verify-and-build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Verify SmartCrypto & ChannelListParser against Python Test Vectors
+        run: |
+          python3 -m pip install --user pycryptodome
+          python3 Tests/generate_vectors.py
+          swiftc -O -parse-as-library \
+            Sources/Models.swift \
+            Sources/SmartCrypto.swift \
+            Sources/ChannelListParser.swift \
+            Tests/VerifyCore.swift \
+            -o verify_core
+          ./verify_core vectors.json
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Check Xcode Version
+        run: xcodebuild -version
+
+      - name: Build Unsigned Release .app
+        run: |
+          xcodebuild clean build \
+            -project TVKumanda.xcodeproj \
+            -scheme TVKumanda \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Verify Info.plist Privacy Keys & Package Unsigned .ipa
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/TVKumanda.app"
+          /usr/libexec/PlistBuddy -c "Print :NSLocalNetworkUsageDescription" "$APP_PATH/Info.plist"
+          mkdir -p Payload
+          cp -r "$APP_PATH" Payload/
+          zip -r TVKumanda-iOS-v1.0.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TVKumanda-iOS-IPA
+          path: TVKumanda-iOS-v1.0.ipa
+          if-no-files-found: error
